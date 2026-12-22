@@ -255,7 +255,7 @@ const HOLIDAYS = [
 // Airbnb: inn = innsjekk, ut = utsjekk. Nettene er fra inn til dagen før ut.
 const AIRBNB = [
   // belop = totalbeløp fra Airbnb (kr). null = ukjent.
-  { gjest: 'Niki',      ekstra: 2, inn: '2026-11-13', ut: '2026-11-15', belop: 2821.88 },
+  { gjest: 'Niki',      ekstra: 2, inn: '2026-11-13', ut: '2026-11-15', belop: 2821.88, betalt: true },
   { gjest: 'Eirik',     ekstra: 2, inn: '2026-12-18', ut: '2026-12-20', belop: 3386.25 },
   { gjest: 'Adrianna',  ekstra: 4, inn: '2026-12-23', ut: '2026-12-26', belop: 5367.20 },
   { gjest: 'Jan',       ekstra: 1, inn: '2026-12-26', ut: '2026-12-30', belop: 6482.25 },
@@ -551,7 +551,7 @@ function renderSettle() {
         </tbody>
         <tfoot><tr><td>Sum</td><td class="hide-s">${kr(S.tot)}</td><td>${kr(S.tP)}</td><td>${kr(S.tRP)}</td><td></td></tr></tfoot>
       </table>
-      <div class="note">Utbetalingen går til Ragnhild som vert. Hver natt går til den som har hytta den natta; «delt 2/2» betyr netter hos R &amp; P / Petter. Trykk på en booking for detaljer. Avkrysningen lagres i denne nettleseren.</div>
+      <div class="note">Utbetalingen går til Ragnhild som vert. Hver natt går til den som har hytta den natta; «delt 2/2» betyr netter hos R &amp; P / Petter. Trykk på en booking for detaljer. Låste haker er bekreftet betalt; andre haker lagres bare i denne nettleseren.</div>
     </div>`;
 }
 renderSettle();
