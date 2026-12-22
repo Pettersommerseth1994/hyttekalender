@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Hytteåret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0f14; --panel: #131821; --ink: #e9edf3; --muted: #8b94a5; --line: #232b38;
+    --P: #f5a524; --RP: #38bdf8; --cell: 15px;
+  }
+  @media (max-width: 480px) { :root { --cell: 13px; } }
+  .o-P { --c: var(--P); } .o-RP { --c: var(--RP); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 'Space Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  .kicker { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  h2 { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 14px; }
+
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; margin: 18px 0 18px; }
+  .wkbig small { display: block; font-size: .8rem; letter-spacing: .2em; color: var(--muted); }
+  .wkbig b { display: block; font-size: clamp(5rem, 20vw, 8.5rem); line-height: .85; font-weight: 700; letter-spacing: -.05em; color: var(--c); }
+  .info h1 { font-size: clamp(1.6rem, 6vw, 2.4rem); margin: 4px 0 2px; line-height: 1.1; color: var(--c); }
+  .info p { margin: 0; color: var(--muted); }
+  .track { height: 8px; border-radius: 4px; background: var(--line); margin: 16px 0 8px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
+  .meta { font-size: .85rem; }
+  @media (max-width: 520px) { .hero { grid-template-columns: 1fr; gap: 8px; } }
+
+  .scroller { overflow-x: auto; padding-bottom: 6px; }
+  .heat { display: grid; grid-template-rows: 18px repeat(7, var(--cell)) 30px; gap: 3px; width: max-content; }
+  .cell { width: var(--cell); height: var(--cell); border-radius: 4px; background: color-mix(in srgb, var(--c) 38%, var(--panel)); }
+  .cell.hol { background: var(--c); }
+  .cell.past { opacity: .3; }
+  .cell.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .dl, .ml { font-size: .68rem; color: var(--muted); white-space: nowrap; }
+  .dl { grid-column: 1; align-self: center; }
+  .ml { grid-row: 1; }
+  .hl { grid-row: 9; border-top: 2px solid var(--muted); padding-top: 4px; font-size: .7rem; white-space: nowrap; color: var(--ink); }
+  .heatlegend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: .8rem; color: var(--muted); }
+  .heatlegend span { display: inline-flex; gap: 6px; align-items: center; }
+  .heatlegend i { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--c) 38%, var(--panel)); }
+  .heatlegend i.s { background: var(--c); }
+
+  .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  td { padding: 10px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+  td.d { color: var(--muted); white-space: nowrap; width: 1%; padding-right: 14px; }
+  td.n { text-align: right; color: var(--muted); white-space: nowrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 8px; }
+  .tag { font-size: .72rem; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-left: 6px; color: var(--muted); white-space: nowrap; }
+
+  .split { display: flex; height: 44px; border-radius: 10px; overflow: hidden; gap: 3px; margin-bottom: 12px; }
+  .split div { background: var(--c); color: #0c0f14; display: flex; align-items: center; padding: 0 12px; font-weight: 700; font-size: 1.1rem; min-width: 0; }
+  .stat { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+  .stat span:first-child { color: var(--muted); }
+  footer { margin-top: 28px; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker" id="kicker">Hytta</div>
+  <section class="hero" id="hero"></section>
+
+  <section class="panel">
+    <h2>Tidslinje</h2>
+    <div class="scroller"><div class="heat" id="heat"></div></div>
+    <div class="heatlegend">
+      <span class="o-P"><i class="s"></i>Petter</span>
+      <span class="o-RP"><i class="s"></i>Ragnhild &amp; Preben</span>
+      <span class="o-P"><i></i>svak = vanlig uke · sterk = ferie</span>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="panel"><h2>Neste bytter</h2><table id="swaps"></table></section>
+    <section class="panel"><h2 id="fordtitle">Fordeling</h2><div id="ford"></div></section>
+  </div>
+  <footer>Partallsuker: Petter · Oddetallsuker: Ragnhild &amp; Preben · Mandag–søndag · Feriene deles og byttes hvert år, aldri sammen.</footer>
+</main>
+
+<script src="felles.js"></script>
+<script>
+  const H = Hytte, O = H.OWNERS, DAY = H.DAY, WEEK = 7 * DAY;
+  document.getElementById('kicker').textContent = `Hytta · ${H.fmtLong(H.today)} ${H.yr(H.today)}`;
+
+  // Hero
+  const cur = H.runAt(H.today);
+  const total = H.days(cur.start, cur.end), done = H.days(cur.start, H.today), left = total - done;
+  const hero = document.getElementById('hero');
+  hero.className = `hero o-${cur.who}`;
+  hero.innerHTML = `
+    <div class="wkbig"><small>UKE</small><b>${H.isoWeek(H.today)}</b></div>
+    <div class="info">
+      <p>Hytta har nå</p>
+      <h1>${O[cur.who].name}</h1>
+      <p>til og med ${H.fmtLong(cur.end)}${cur.holiday ? ' · ' + cur.holiday.name : ''}</p>
+      <div class="track"><i style="width:${done / total * 100}%"></i></div>
+      <p class="meta">dag ${done} av ${total} · ${left === 0 ? 'siste dag' : left === 1 ? '1 dag igjen' : left + ' dager igjen'}</p>
+    </div>`;
+
+  // Tidslinje
+  const first = H.mondayOf(H.today) - 2 * WEEK, lastW = H.mondayOf(H.horizon);
+  const N = Math.round((lastW - first) / WEEK) + 1;
+  const heat = document.getElementById('heat');
+  heat.style.gridTemplateColumns = `22px repeat(${N}, var(--cell))`;
+  let g = '';
+  ['M', '', 'O', '', 'F', '', 'S'].forEach((l, r) => { if (l) g += `<span class="dl" style="grid-row:${r + 2}">${l}</span>`; });
+  for (let c = 0; c < N; c++) {
+    for (let r = 0; r < 7; r++) {
+      const t = first + c * WEEK + r * DAY, o = H.ownerOn(t);
+      const thu = first + c * WEEK + 3 * DAY;
+      if (r === 0 && (c === 0 || H.mon(thu) !== H.mon(thu - WEEK)))
+        g += `<span class="ml" style="grid-column:${c + 2}">${H.MON[H.mon(thu)]}${H.mon(thu) === 0 ? ' ' + H.yr(thu) : ''}</span>`;
+      g += `<span class="cell o-${o.who}${o.holiday ? ' hol' : ''}${t < H.today ? ' past' : ''}${t === H.today ? ' today' : ''}"
+              style="grid-column:${c + 2};grid-row:${r + 2}" title="${H.fmt(t)} ${H.yr(t)} · ${O[o.who].name}${o.holiday ? ' · ' + o.holiday.name : ''}"></span>`;
+    }
+  }
+  H.holidays.forEach(h => {
+    const a = Math.round((H.mondayOf(h.from) - first) / WEEK), b = Math.round((H.mondayOf(h.to) - first) / WEEK);
+    if (b < 0 || a >= N) return;
+    g += `<span class="hl" style="grid-column:${Math.max(a, 0) + 2} / ${Math.min(b, N - 1) + 3}">${h.name}</span>`;
+  });
+  heat.innerHTML = g;
+
+  // Neste bytter
+  document.getElementById('swaps').innerHTML = H.runsFrom(H.today, 9).slice(1).map(r => `
+    <tr class="o-${r.who}">
+      <td class="d">${H.fmt(r.start)}</td>
+      <td><span class="dot"></span>${O[r.who].name}${r.holiday ? `<span class="tag">${r.holiday.name}</span>` : ''}</td>
+      <td class="n">${H.days(r.start, r.end)} d</td>
+    </tr>`).join('');
+
+  // Fordeling
+  const cnt = { P: 0, RP: 0 }, hc = { P: 0, RP: 0 };
+  for (let t = H.today; t <= H.horizon; t += DAY) { const o = H.ownerOn(t); cnt[o.who]++; if (o.holiday) hc[o.who]++; }
+  document.getElementById('fordtitle').textContent = `Fordeling til ${H.fmt(H.horizon)} ${H.yr(H.horizon)}`;
+  document.getElementById('ford').innerHTML = `
+    <div class="split">
+      <div class="o-P" style="flex:${cnt.P}">${cnt.P}</div>
+      <div class="o-RP" style="flex:${cnt.RP}">${cnt.RP}</div>
+    </div>
+    <div class="stat o-P"><span><span class="dot"></span>Petter</span><span>${cnt.P} dager · ${hc.P} feriedager</span></div>
+    <div class="stat o-RP"><span><span class="dot"></span>Ragnhild &amp; Preben</span><span>${cnt.RP} dager · ${hc.RP} feriedager</span></div>`;
+</script>
+</body>
+</html>

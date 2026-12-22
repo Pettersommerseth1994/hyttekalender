@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hyttekalender – måneder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #ffffff; --ink: #17191e; --muted: #6a6f7b; --line: #e7e7e3;
+    --P-soft: #ffe2d1; --P-ink: #6b2400; --P: #f2763a; --P-on: #2b0c00;
+    --RP-soft: #dce7ff; --RP-ink: #0d2a6b; --RP: #3563e9; --RP-on: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101114; --card: #181a1f; --ink: #eceef2; --muted: #959aa6; --line: #272a31;
+      --P-soft: #3e2418; --P-ink: #ffcfb5; --P: #f2763a; --P-on: #1f0800;
+      --RP-soft: #1b2a4a; --RP-ink: #c9d9ff; --RP: #4b78f0; --RP-on: #ffffff;
+    }
+  }
+  .o-P  { --soft: var(--P-soft);  --oink: var(--P-ink);  --solid: var(--P);  --on: var(--P-on); }
+  .o-RP { --soft: var(--RP-soft); --oink: var(--RP-ink); --solid: var(--RP); --on: var(--RP-on); }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; background: var(--soft); display: inline-block; }
+  .legend i.solid { background: linear-gradient(135deg, var(--P) 50%, var(--RP) 50%); }
+
+  .now { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0; overflow: hidden; margin-bottom: 20px; }
+  .now > div { padding: 16px 18px; border-left: 6px solid var(--solid); }
+  .now > div + div { border-top: 0; }
+  .now small { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .now strong { display: block; font-size: 1.35rem; margin: 2px 0; }
+  .now span { color: var(--muted); font-size: .9rem; }
+  @media (max-width: 520px) { .now { grid-template-columns: 1fr; } .now > div + div { border-top: 1px solid var(--line); } }
+
+  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .month { padding: 16px; }
+  .month h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .month h2 span { color: var(--muted); font-weight: 500; }
+  .grid { display: grid; grid-template-columns: 26px repeat(7, 1fr); gap: 4px; }
+  .grid .h { font-size: .7rem; color: var(--muted); text-align: center; font-weight: 600; padding-bottom: 2px; }
+  .grid .wk { font-size: .7rem; color: var(--muted); display: grid; place-items: center; }
+  .d { aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; font-weight: 500; font-size: .9rem;
+       background: var(--soft); color: var(--oink); }
+  .d.hol { background: var(--solid); color: var(--on); font-weight: 700; }
+  .d.past { opacity: .38; }
+  .d.today { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+  .notes { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: .85rem; }
+  .notes li + li { margin-top: 8px; }
+  .notes b { display: block; margin-bottom: 2px; }
+  .notes span { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; color: var(--muted); }
+  .notes span i { width: 10px; height: 10px; border-radius: 3px; background: var(--solid); }
+  footer { margin-top: 28px; font-size: .85rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Hyttekalender</h1>
+    <div class="legend">
+      <span class="o-P"><i></i>Petter</span>
+      <span class="o-RP"><i></i>Ragnhild &amp; Preben</span>
+      <span><i class="solid"></i>Sterk farge = ferie</span>
+    </div>
+  </div>
+  <section class="card now" id="now"></section>
+  <section class="months" id="months"></section>
+  <footer>Partallsuker: Petter · Oddetallsuker: Ragnhild &amp; Preben · Mandag–søndag, helg inkludert · Ferier deles og byttes hvert år.</footer>
+</main>
+
+<script src="felles.js"></script>
+<script>
+  const H = Hytte, O = H.OWNERS, DAY = H.DAY;
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+
+  const cur = H.runAt(H.today), nxt = H.runAt(cur.end + DAY);
+  document.getElementById('now').innerHTML = `
+    <div class="o-${cur.who}"><small>Nå · uke ${H.isoWeek(H.today)}</small><strong>${O[cur.who].name}</strong><span>til og med ${H.fmt(cur.end)}</span></div>
+    <div class="o-${nxt.who}"><small>Deretter</small><strong>${O[nxt.who].name}</strong><span>fra ${H.fmt(nxt.start)}${nxt.holiday ? ' · ' + nxt.holiday.name : ''}</span></div>`;
+
+  let y = H.yr(H.today), m = H.mon(H.today);
+  const endY = H.yr(H.horizon), endM = H.mon(H.horizon), out = [];
+  while (y < endY || (y === endY && m <= endM)) {
+    const first = Date.UTC(y, m, 1), last = Date.UTC(y, m + 1, 0);
+    let g = '<div class="h">uke</div>' + ['M', 'T', 'O', 'T', 'F', 'L', 'S'].map(d => `<div class="h">${d}</div>`).join('');
+    for (let w = H.mondayOf(first); w <= last; w += 7 * DAY) {
+      g += `<div class="wk">${H.isoWeek(w)}</div>`;
+      for (let i = 0; i < 7; i++) {
+        const t = w + i * DAY;
+        if (t < first || t > last) { g += '<div></div>'; continue; }
+        const o = H.ownerOn(t);
+        const cls = ['d', 'o-' + o.who, o.holiday ? 'hol' : '', t < H.today ? 'past' : '', t === H.today ? 'today' : ''].join(' ');
+        g += `<div class="${cls}" title="${H.fmt(t)}: ${O[o.who].name}${o.holiday ? ' (' + o.holiday.name + ')' : ''}">${H.dom(t)}</div>`;
+      }
+    }
+    const notes = H.holidays.filter(h => h.from <= last && h.to >= first).map(h =>
+      `<li><b>${h.name}</b>${h.blocks.map(b => `<span class="o-${b.who}"><i></i>${O[b.who].short} ${H.fmtRange(b.from, b.to)}</span>`).join('')}</li>`).join('');
+    out.push(`<article class="card month"><h2>${cap(H.MON_LONG[m])} <span>${y}</span></h2>
+      <div class="grid">${g}</div>${notes ? `<ul class="notes">${notes}</ul>` : ''}</article>`);
+    if (++m > 11) { m = 0; y++; }
+  }
+  document.getElementById('months').innerHTML = out.join('');
+</script>
+</body>
+</html>

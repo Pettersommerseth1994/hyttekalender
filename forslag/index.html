@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Forslag</title>
+<style>
+  :root { --bg: #e9e9e6; --ink: #1a1a1a; --muted: #666; --card: #fff; --line: #d3d3cf; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111; --ink: #eee; --muted: #999; --card: #1c1c1c; --line: #333; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, sans-serif; }
+  header, .sec { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 24px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 28px 0 2px; }
+  .sub { margin: 0 0 12px; color: var(--muted); }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .controls label { color: var(--muted); font-size: .9rem; margin: 0 2px 0 8px; }
+  .controls label:first-child { margin-left: 0; }
+  input, button, select { font: inherit; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .row { display: flex; gap: 22px; overflow-x: auto; padding: 14px 20px 28px; max-width: 100%; scroll-snap-type: x proximity; }
+  .item { flex: none; width: 390px; scroll-snap-align: start; }
+  .item h3 { font-size: 1rem; margin: 0; }
+  .item p { margin: 2px 0 10px; color: var(--muted); font-size: .86rem; min-height: 2.7em; }
+  .item a { font-size: .85rem; color: var(--ink); }
+  iframe { display: block; width: 390px; height: 760px; border: 0; border-radius: 22px; background: var(--card); margin-bottom: 8px;
+           box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 10px 30px rgba(0,0,0,.10); }
+  @media (max-width: 440px) { .item { width: calc(100vw - 40px); } iframe { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hyttekalender – forslag</h1>
+  <p class="sub">Samme design som i dag. Vist i mobilbredde; åpne hvert forslag i full størrelse for desktop.</p>
+  <div class="controls">
+    <label for="d">Dato</label>
+    <input type="date" id="d">
+    <button data-d="">I dag</button>
+    <button data-d="2026-12-27">Romjul</button>
+    <button data-d="2027-02-25">Vinterferie</button>
+    <button data-d="2027-03-26">Påske</button>
+    <label>Tema</label>
+    <button data-t="" aria-pressed="true">System</button>
+    <button data-t="lys">Lys</button>
+    <button data-t="mork">Mørk</button>
+  </div>
+</header>
+
+<div class="sec">
+  <h2>1. Fargepaletter</h2>
+  <p class="sub">Original først, så fem nye.</p>
+</div>
+<div class="row" id="pal"></div>
+
+<div class="sec">
+  <h2>2. Airbnb i kalenderen</h2>
+  <p class="sub">Fem måter å vise utleie og blokkering på.
+    <label for="p" style="margin-left:8px">Vis med palett</label>
+    <select id="p"></select></p>
+</div>
+<div class="row" id="air"></div>
+
+<script>
+  const PALS = [
+    ['original', 'Original', 'Dagens farger fra regnearket: oransje og blå.'],
+    ['fjord',    'A · Fjord og rust', 'Dempet fjordgrønn mot varm rust. Rolig og voksent.'],
+    ['skog',     'B · Skog og lyng',  'Mosegrønn mot lyngfiolett. Naturlig og hyttepreget.'],
+    ['nordlys',  'C · Nordlys',       'Rosa mot nordlysgrønn. Friskt, og gløder i mørk modus.'],
+    ['sorbet',   'D · Sorbet',        'Fersken mot lavendel. Mykt og pastell.'],
+    ['kontrast', 'E · Kontrast',      'Korall mot indigo. Størst forskjell, raskest å lese.'],
+  ];
+  const AIRS = [
+    ['stolper', '1 · Stolper',     'Mørke stolper med gjestenavn, som i Airbnb sin egen kalender. Fra innsjekk til utsjekk.'],
+    ['striper', '2 · Striper',     'Utleide netter blir stripete i eierens farge. Blokkert får kantlinje. Bookingene listes under uka.'],
+    ['spor',    '3 · Eget spor',   'En rosa Airbnb-linje under dagene, så eierfargene står urørt.'],
+    ['farge',   '4 · Egen farge',  'Utleid blir mørkt, med eierens farge som stripe øverst. Viser tydelig om hytta er ledig.'],
+    ['liste',   '5 · Prikk og liste', 'Bare en prikk i kalenderen, og en egen utleieoversikt med neste gjest og netter per eier.'],
+  ];
+  const state = { dato: '', tema: '', palett: 'original' };
+  const sel = document.getElementById('p');
+  sel.innerHTML = PALS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+
+  const item = (id, title, desc) => `<div class="item"><h3>${title}</h3><p>${desc}</p>
+    <iframe data-id="${id}" title="${title}" loading="lazy"></iframe><a data-id="${id}" target="_blank" rel="noopener">Åpne i full størrelse ↗</a></div>`;
+  document.getElementById('pal').innerHTML = PALS.map(([k, t, d]) => item('pal:' + k, t, d)).join('');
+  document.getElementById('air').innerHTML = AIRS.map(([k, t, d]) => item('air:' + k, t, d)).join('');
+
+  function url(id) {
+    const [type, k] = id.split(':');
+    const p = new URLSearchParams();
+    p.set('palett', type === 'pal' ? k : state.palett);
+    if (type === 'air') p.set('airbnb', k);
+    if (state.dato) p.set('dato', state.dato);
+    if (state.tema) p.set('tema', state.tema);
+    return 'kalender.html?' + p;
+  }
+  function render() {
+    document.getElementById('d').value = state.dato;
+    document.querySelectorAll('iframe[data-id]').forEach(f => { const u = url(f.dataset.id); if (f.getAttribute('src') !== u) f.src = u; });
+    document.querySelectorAll('a[data-id]').forEach(a => a.href = url(a.dataset.id));
+    document.querySelectorAll('button[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === state.tema)));
+  }
+  document.getElementById('d').addEventListener('change', e => { state.dato = e.target.value; render(); });
+  document.querySelectorAll('button[data-d]').forEach(b => b.onclick = () => { state.dato = b.dataset.d; render(); });
+  document.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => { state.tema = b.dataset.t; render(); });
+  sel.addEventListener('change', () => { state.palett = sel.value; render(); });
+  render();
+</script>
+</body>
+</html>

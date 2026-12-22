@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hytteboka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4efe6; --ink: #2a2622; --muted: #75695c; --rule: #d9cfbe;
+    --P: #b04f26; --RP: #2c5f80;
+    --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1815; --ink: #efe7da; --muted: #a89c8b; --rule: #38332c; --P: #e8906a; --RP: #86b6da; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); }
+  main { max-width: 680px; margin: 0 auto; padding: 28px 20px 72px; }
+
+  .mast { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1.5px solid var(--ink);
+          font: 600 .7rem/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+  .hero { padding: 44px 0 36px; border-bottom: 1px solid var(--rule); }
+  .hero p { margin: 0; }
+  .lead { font: italic 400 1.2rem/1.3 var(--serif); color: var(--muted); }
+  .name { font: 600 clamp(2.7rem, 11vw, 4.4rem)/1 var(--serif); letter-spacing: -.02em; margin: 8px 0 16px; color: var(--c); }
+  .hero .next { margin-top: 20px; color: var(--muted); }
+  .hero .next b { color: var(--c); font-weight: 600; }
+
+  h2 { font: 600 .7rem/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 56px 0 4px; }
+
+  .hol { padding: 22px 0; border-bottom: 1px solid var(--rule); }
+  .hol header { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+  .hol h3 { font: 400 1.7rem/1.1 var(--serif); margin: 0; }
+  .hol .dates { font-size: .85rem; color: var(--muted); }
+  .seg { display: flex; gap: 4px; margin-top: 14px; }
+  .seg > div { min-width: 0; }
+  .seg i { display: block; height: 6px; border-radius: 3px; background: var(--c); }
+  .seg b { display: block; margin-top: 8px; font-weight: 600; font-size: .92rem; color: var(--c); }
+  .seg span { display: block; font-size: .82rem; color: var(--muted); }
+  details summary { cursor: pointer; padding: 18px 0 4px; font: italic 1rem var(--serif); color: var(--muted); }
+  details .hol { opacity: .65; }
+
+  .idx { list-style: none; margin: 0; padding: 0; }
+  .idx li { display: flex; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .idx .wk { font: 400 1.35rem/1 var(--serif); width: 1.6em; flex: none; font-variant-numeric: lining-nums; }
+  .idx .dt { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+  .idx .dt em { display: block; font: italic .9rem var(--serif); color: var(--ink); }
+  .idx .dots { flex: 1; min-width: 12px; border-bottom: 1px dotted var(--muted); opacity: .5; }
+  .idx .who { font-weight: 600; text-align: right; white-space: nowrap; }
+  .idx .who span { color: var(--c); }
+  .idx .who small { color: var(--muted); font-weight: 400; }
+  .idx li.now .wk { font-weight: 600; }
+
+  .more { margin-top: 20px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink);
+          font: italic 1.05rem var(--serif); text-decoration: underline; text-underline-offset: 4px; }
+  footer { margin-top: 64px; padding-top: 14px; border-top: 1.5px solid var(--ink); font: italic 400 1rem/1.55 var(--serif); color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="mast"><span>Hytteboka</span><span id="dato"></span></div>
+  <section class="hero" id="hero"></section>
+
+  <h2>Feriene</h2>
+  <div id="hol"></div>
+
+  <h2>Uke for uke</h2>
+  <ol class="idx" id="weeks"></ol>
+  <button class="more" id="more" type="button" hidden>Vis alle uker</button>
+
+  <footer>Partallsuker hos Petter, oddetallsuker hos Ragnhild &amp; Preben – mandag til søndag, helgen følger med.
+    I feriene deles det, og rekkefølgen byttes hvert år. Aldri sammen.</footer>
+</main>
+
+<script src="felles.js"></script>
+<script>
+  const H = Hytte, O = H.OWNERS, DAY = H.DAY;
+  const c = w => `--c:var(--${w})`;
+
+  document.getElementById('dato').textContent = `${H.fmtLong(H.today)} ${H.yr(H.today)}`;
+
+  const cur = H.runAt(H.today), nxt = H.runAt(cur.end + DAY), hNow = H.ownerOn(H.today).holiday;
+  document.getElementById('hero').innerHTML = `
+    <p class="lead">Akkurat nå er hytta hos</p>
+    <div class="name" style="${c(cur.who)}">${O[cur.who].name}</div>
+    <p>Til og med ${H.fmtLong(cur.end)} · uke ${H.isoWeek(H.today)}${hNow ? ' · ' + hNow.name : ''}</p>
+    <p class="next" style="${c(nxt.who)}">Deretter <b>${O[nxt.who].name}</b>, fra ${H.fmtLong(nxt.start)}.</p>`;
+
+  const hol = h => `
+    <article class="hol">
+      <header><h3>${h.name}</h3><span class="dates">${H.fmtRange(h.from, h.to)} ${H.yr(h.to)}</span></header>
+      <div class="seg">${h.blocks.map(b => `
+        <div style="flex:${H.days(b.from, b.to)};${c(b.who)}"><i></i><b>${O[b.who].short}</b>
+          <span>${H.fmtRange(b.from, b.to)} · ${H.days(b.from, b.to)} d</span></div>`).join('')}
+      </div>
+    </article>`;
+  const up = H.holidays.filter(h => h.to >= H.today), past = H.holidays.filter(h => h.to < H.today);
+  document.getElementById('hol').innerHTML = up.map(hol).join('') +
+    (past.length ? `<details><summary>Tidligere ferier</summary>${past.map(hol).join('')}</details>` : '');
+
+  const thisMon = H.mondayOf(H.today), rows = [];
+  for (let m = thisMon; m <= H.horizon; m += 7 * DAY) {
+    const ds = [...Array(7)].map((_, i) => H.ownerOn(m + i * DAY));
+    const whos = [...new Set(ds.map(d => d.who))];
+    const hl = (ds.find(d => d.holiday) || {}).holiday;
+    const note = [m === thisMon ? 'denne uka' : '', hl ? hl.name : ''].filter(Boolean).join(' · ');
+    rows.push(`<li${m === thisMon ? ' class="now"' : ''}>
+      <span class="wk">${H.isoWeek(m)}</span>
+      <span class="dt">${H.fmtRange(m, m + 6 * DAY)}${note ? `<em>${note}</em>` : ''}</span>
+      <span class="dots"></span>
+      <span class="who">${whos.map(w => `<span style="${c(w)}">${whos.length > 1 ? O[w].short : O[w].name}</span>`).join(' <small>→</small> ')}</span>
+    </li>`);
+  }
+  const list = document.getElementById('weeks'), LIMIT = 10;
+  list.innerHTML = rows.map((r, i) => i < LIMIT ? r : r.replace('<li', '<li hidden')).join('');
+  const more = document.getElementById('more');
+  if (rows.length > LIMIT) {
+    more.hidden = false;
+    more.onclick = () => { list.querySelectorAll('[hidden]').forEach(e => e.hidden = false); more.hidden = true; };
+  }
+</script>
+</body>
+</html>

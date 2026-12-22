@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Fjellhytta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef1ea; --card: #fbfcf8; --ink: #1d2a21; --muted: #5d6b60; --line: #d8dfd3;
+    --P: #c8611f; --RP: #2f6f9f;
+    --sky1: #a9d4ee; --sky2: #f4eedf; --sun: #f7cf6d; --m1: #9fb5c2; --snow: #ffffff;
+    --m2: #6e8f7c; --m3: #3f5e4b; --tree: #2c4636; --cabin: #8a4b2d; --roof: #4a2b1f; --win: #ffe2a0; --stars: 0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1712; --card: #16211a; --ink: #e6eee6; --muted: #93a396; --line: #24332a;
+      --P: #f0924d; --RP: #6fb0e0;
+      --sky1: #071222; --sky2: #1f3555; --sun: #e9eef6; --m1: #2b3d55; --snow: #c9d6e6;
+      --m2: #1c2f3a; --m3: #12201a; --tree: #0b1510; --cabin: #3a2418; --roof: #1c120c; --win: #ffc95c; --stars: 1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 'Outfit', system-ui, sans-serif; }
+
+  .scene { display: block; width: 100%; height: 250px; }
+  .s1 { stop-color: var(--sky1); } .s2 { stop-color: var(--sky2); }
+  .sun { fill: var(--sun); } .m1 { fill: var(--m1); } .snow { fill: var(--snow); } .m2 { fill: var(--m2); }
+  .m3 { fill: var(--m3); } .tree { fill: var(--tree); } .cabin { fill: var(--cabin); } .roof { fill: var(--roof); }
+  .win { fill: var(--win); } .pole { stroke: var(--roof); stroke-width: 1.5; } .flag { fill: var(--c); }
+  .stars { fill: #fff; opacity: var(--stars); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 0 16px 64px; }
+  .status { position: relative; margin-top: -22px; background: var(--card); border-radius: 22px; padding: 20px 22px;
+            box-shadow: 0 12px 32px -16px rgba(0,0,0,.35); border: 1px solid var(--line); }
+  .status small { color: var(--muted); font-size: .9rem; }
+  .status .who { font-size: clamp(2rem, 8vw, 2.8rem); font-weight: 700; line-height: 1.05; color: var(--c); margin: 2px 0 6px; letter-spacing: -.01em; }
+  .status p { margin: 0; }
+  .status .next { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--muted); }
+  .status .next b { color: var(--c2); }
+
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 36px 0 12px; display: flex; align-items: center; gap: 10px; }
+  h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  .hol { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 12px; }
+  .hol header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .hol h3 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+  .hol .dates { color: var(--muted); font-size: .9rem; }
+  .trail { display: flex; align-items: center; margin: 16px 4px 10px; }
+  .trail .seg { height: 6px; background: var(--c); border-radius: 3px; }
+  .trail .pin { width: 14px; height: 14px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); flex: none; margin: 0 -3px; position: relative; z-index: 1; }
+  .rows { display: grid; gap: 4px; font-size: .92rem; }
+  .rows div { display: flex; justify-content: space-between; gap: 8px; }
+  .rows b { color: var(--c); font-weight: 600; }
+  .rows span { color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .tile { position: relative; overflow: hidden; background: color-mix(in srgb, var(--c, var(--muted)) 7%, var(--card)); border: 1px solid var(--line); border-radius: 16px; padding: 16px 14px 12px; }
+  .tile::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--stripe); }
+  .tile .wk { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+  .tile .wk small { font-size: .8rem; font-weight: 500; color: var(--muted); margin-right: 4px; }
+  .tile .dt { font-size: .82rem; color: var(--muted); margin: 4px 0 8px; }
+  .tile .nm { font-weight: 600; font-size: .92rem; }
+  .tile .nm span { color: var(--c); }
+  .tile .hn { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .tile.now { border: 2px solid var(--ink); padding: 15px 13px 11px; }
+  .tile.now .wk::after { content: 'nå'; font-size: .7rem; font-weight: 600; background: var(--ink); color: var(--card); padding: 2px 7px; border-radius: 999px; margin-left: 8px; vertical-align: middle; }
+  .more { margin-top: 14px; font: inherit; font-weight: 600; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+  footer { margin-top: 36px; font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<svg class="scene" id="scene" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs>
+  <rect width="400" height="200" fill="url(#sky)"/>
+  <g class="stars">
+    <circle cx="40" cy="20" r=".9"/><circle cx="85" cy="42" r=".7"/><circle cx="130" cy="15" r="1"/><circle cx="175" cy="38" r=".6"/>
+    <circle cx="215" cy="18" r=".8"/><circle cx="258" cy="34" r=".6"/><circle cx="352" cy="22" r=".9"/><circle cx="380" cy="48" r=".7"/>
+    <circle cx="20" cy="55" r=".6"/><circle cx="150" cy="58" r=".7"/><circle cx="240" cy="60" r=".5"/>
+  </g>
+  <circle class="sun" cx="312" cy="52" r="16"/>
+  <path class="m1" d="M0 140 L38 108 L66 122 L118 70 L158 106 L196 88 L246 124 L298 78 L340 112 L372 96 L400 108 L400 200 L0 200Z"/>
+  <path class="snow" d="M118 70 L106 82 L113 80 L118 86 L124 80 L131 84Z"/>
+  <path class="snow" d="M298 78 L287 89 L294 87 L299 92 L305 87 L311 89Z"/>
+  <path class="m2" d="M0 162 Q60 128 120 150 T240 146 T400 138 L400 200 L0 200Z"/>
+  <g class="tree">
+    <polygon points="40,132 33,152 47,152"/><polygon points="52,138 46,155 58,155"/><polygon points="330,128 323,148 337,148"/>
+    <polygon points="344,134 338,151 350,151"/><polygon points="150,140 144,156 156,156"/>
+  </g>
+  <path class="m3" d="M0 184 Q100 162 200 174 T400 170 L400 200 L0 200Z"/>
+  <rect class="cabin" x="214" y="154" width="36" height="20"/>
+  <rect class="roof" x="242" y="140" width="5" height="10"/>
+  <polygon class="roof" points="209,156 232,139 255,156"/>
+  <rect class="roof" x="220" y="162" width="8" height="12"/>
+  <rect class="win" x="235" y="159" width="9" height="7" rx="1"/>
+  <line class="pole" x1="266" y1="174" x2="266" y2="128"/>
+  <polygon class="flag" points="266,129 286,135 266,141"/>
+  <g class="tree"><polygon points="290,150 282,176 298,176"/><polygon points="186,152 179,176 193,176"/><polygon points="120,160 113,184 127,184"/></g>
+</svg>
+
+<main>
+  <section class="status" id="status"></section>
+
+  <h2>Ferier</h2>
+  <div id="hol"></div>
+
+  <h2>Ukene</h2>
+  <div class="tiles" id="tiles"></div>
+  <button class="more" id="more" type="button" hidden>Vis alle uker</button>
+
+  <footer>Partallsuker: Petter · Oddetallsuker: Ragnhild &amp; Preben · Mandag–søndag · Feriene byttes hvert år, aldri sammen.</footer>
+</main>
+
+<script src="felles.js"></script>
+<script>
+  const H = Hytte, O = H.OWNERS, DAY = H.DAY;
+  const v = w => `var(--${w})`;
+
+  const cur = H.runAt(H.today), nxt = H.runAt(cur.end + DAY), hNow = H.ownerOn(H.today).holiday;
+  document.getElementById('scene').style.setProperty('--c', v(cur.who));
+  const st = document.getElementById('status');
+  st.style.cssText = `--c:${v(cur.who)};--c2:${v(nxt.who)}`;
+  st.innerHTML = `
+    <small>Hytta er hos</small>
+    <div class="who">${O[cur.who].name}</div>
+    <p>til og med ${H.fmtLong(cur.end)} · uke ${H.isoWeek(H.today)}${hNow ? ' · ' + hNow.name : ''}</p>
+    <p class="next">Deretter <b>${O[nxt.who].name}</b> fra ${H.fmtLong(nxt.start)}</p>`;
+
+  document.getElementById('hol').innerHTML = H.holidays.filter(h => h.to >= H.today).map(h => `
+    <article class="hol">
+      <header><h3>${h.name}</h3><span class="dates">${H.fmtRange(h.from, h.to)} ${H.yr(h.to)}</span></header>
+      <div class="trail"><span class="pin"></span>${h.blocks.map((b, i) =>
+        `<span class="seg" style="flex:${H.days(b.from, b.to)};--c:${v(b.who)}"></span>${i < h.blocks.length - 1 ? '<span class="pin"></span>' : ''}`).join('')}<span class="pin"></span></div>
+      <div class="rows">${h.blocks.map(b => `<div style="--c:${v(b.who)}"><b>${O[b.who].name}</b><span>${H.fmt(b.from)} – ${H.fmt(b.to)}</span></div>`).join('')}</div>
+    </article>`).join('');
+
+  const thisMon = H.mondayOf(H.today), tiles = [];
+  for (let m = thisMon; m <= H.horizon; m += 7 * DAY) {
+    const ds = [...Array(7)].map((_, i) => H.ownerOn(m + i * DAY));
+    const whos = [...new Set(ds.map(d => d.who))];
+    const hl = (ds.find(d => d.holiday) || {}).holiday;
+    const stripe = `linear-gradient(90deg, ${ds.map((d, i) => `${v(d.who)} ${(i / 7 * 100).toFixed(2)}% ${((i + 1) / 7 * 100).toFixed(2)}%`).join(', ')})`;
+    tiles.push(`<div class="tile${m === thisMon ? ' now' : ''}" style="--c:${whos.length === 1 ? v(whos[0]) : 'var(--muted)'};--stripe:${stripe}">
+      <div class="wk"><small>uke</small>${H.isoWeek(m)}</div>
+      <div class="dt">${H.fmtRange(m, m + 6 * DAY)}</div>
+      <div class="nm">${whos.map(w => `<span style="--c:${v(w)}">${whos.length > 1 ? O[w].short : O[w].name}</span>`).join(' → ')}</div>
+      ${hl ? `<div class="hn">${hl.name}</div>` : ''}
+    </div>`);
+  }
+  const box = document.getElementById('tiles'), LIMIT = 12;
+  box.innerHTML = tiles.map((t, i) => i < LIMIT ? t : t.replace('<div class="tile', '<div hidden class="tile')).join('');
+  const more = document.getElementById('more');
+  if (tiles.length > LIMIT) {
+    more.hidden = false;
+    more.onclick = () => { box.querySelectorAll('[hidden]').forEach(e => e.hidden = false); more.hidden = true; };
+  }
+</script>
+</body>
+</html>
