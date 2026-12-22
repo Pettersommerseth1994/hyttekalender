@@ -171,6 +171,27 @@
   .settle tfoot td { font-weight: 700; }
   .settle .note { padding: 10px 14px; font-size: .82rem; color: var(--muted); border-top: 1px solid var(--line); }
   @media (max-width: 480px) { .settle .hide-s { display: none; } }
+
+  .seg { position: sticky; top: 8px; z-index: 5; display: flex; gap: 4px; padding: 4px; margin: 24px 0 16px; border-radius: 12px;
+         background: color-mix(in srgb, var(--muted) 16%, var(--bg)); box-shadow: 0 4px 12px -6px rgba(0,0,0,.15); }
+  .seg button { flex: 1; border: 0; padding: 9px 6px; border-radius: 9px; font-weight: 600; font-size: .92rem; color: var(--muted); background: none; }
+  .seg button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+  .seg button:focus-visible, [data-person]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  [data-person] { cursor: pointer; }
+  .pop { position: absolute; z-index: 20; width: min(340px, calc(100vw - 32px)); background: var(--surface); color: var(--text);
+         border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.35); padding: 14px; font-size: .9rem; }
+  .pop-h { display: flex; justify-content: space-between; align-items: center; }
+  .pop-x { border: 0; padding: 2px 8px; font-size: 1.3rem; line-height: 1; color: var(--muted); }
+  .pop-sum { margin: 10px 0; font-size: 1rem; }
+  .pop-sum b { font-size: 1.15rem; }
+  .pop-sum span { color: var(--muted); font-size: .88rem; }
+  .pop ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+  .pop li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .pop li small { display: block; color: var(--muted); font-size: .78rem; }
+  .pop li b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pop-f { display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+  .pop-f b { color: var(--text); white-space: nowrap; }
+  .pop-link { margin-top: 10px; width: 100%; }
 </style>
 </head>
 <body>
@@ -181,14 +202,20 @@
 
   <section id="rent"></section>
 
-  <h2>Ferier</h2>
-  <div id="holidays"></div>
+  <div class="seg" role="tablist" aria-label="Visning">
+    <button type="button" role="tab" data-tab="uker">Uke for uke</button>
+    <button type="button" role="tab" data-tab="ferier">Ferier</button>
+    <button type="button" role="tab" data-tab="oppgjor">Oppgjør</button>
+  </div>
 
-  <section id="oppgjor"></section>
-
-  <h2>Uke for uke</h2>
-  <ol class="weeks" id="weeks"></ol>
-  <button id="more" type="button" hidden>Vis alle uker</button>
+  <section data-panel="uker" role="tabpanel">
+    <ol class="weeks" id="weeks"></ol>
+    <button id="more" type="button" hidden>Vis alle uker</button>
+  </section>
+  <section data-panel="ferier" role="tabpanel" hidden>
+    <div id="holidays"></div>
+  </section>
+  <section data-panel="oppgjor" role="tabpanel" id="oppgjor" hidden></section>
 
   <footer id="rules"></footer>
 </main>
@@ -467,9 +494,9 @@ addEventListener('resize', fitLabels);
   const known = rows.filter(r => r.belop != null);
   const sum = k => Math.round(known.reduce((a, r) => a + r[k], 0) * 100) / 100;
   const tP = sum('P'), tRP = sum('RP'), tot = sum('belop');
+  window.SETTLE = { rows, tP, tRP, tot, kr };
   const cell = v => v == null ? '–' : v ? kr(v) : '–';
   document.getElementById('oppgjor').innerHTML = `
-    <h2>Oppgjør Airbnb</h2>
     <div class="settle">
       <div class="sum">Ragnhild betaler Petter <b>${kr(tP)}</b></div>
       <table>
@@ -484,6 +511,88 @@ addEventListener('resize', fitLabels);
       </table>
       <div class="note">Utbetalingen går til Ragnhild som vert. Hver natt går til den som har hytta den natta; «delt 2/2» betyr netter hos R &amp; P / Petter. Bookinger uten beløp er ikke med i summen.</div>
     </div>`;
+})();
+
+/* Faner */
+function showTab(id) {
+  const tabs = [...document.querySelectorAll('.seg [role=tab]')];
+  if (!tabs.some(b => b.dataset.tab === id)) id = 'uker';
+  tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+  document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== id);
+  try { localStorage.setItem('hytte-fane', id); } catch (e) {}
+  fitLabels();
+}
+document.querySelectorAll('.seg [role=tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+let startTab = 'uker';
+try { startTab = localStorage.getItem('hytte-fane') || 'uker'; } catch (e) {}
+showTab(startTab);
+
+/* Trykk (eller hold musen over) en person for å se oppgjøret deres. */
+(function () {
+  const S = window.SETTLE;
+  const pop = document.createElement('div');
+  pop.className = 'pop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
+  document.body.appendChild(pop);
+  let anchor = null, byHover = false, timer = null;
+
+  const content = w => {
+    const mine = S.rows.filter(r => r.belop != null && r[w] > 0);
+    const tot = w === 'P' ? S.tP : S.tRP;
+    return `<div class="pop-h"><span class="chip o-${w}">${OWNERS[w].name}</span><button type="button" class="pop-x" aria-label="Lukk">×</button></div>
+      <div class="pop-sum">${w === 'P'
+        ? `Får fra Ragnhild <b>${S.kr(S.tP)}</b>`
+        : `Betaler Petter <b>${S.kr(S.tP)}</b><br><span>Beholder ${S.kr(S.tRP)}</span>`}</div>
+      <ul>${mine.map(r => `<li><span>${r.gjest} + ${r.ekstra}<small>${fmtRange(r.inn, r.ut)} · ${r.c[w] === r.n ? r.n + ' netter' : r.c[w] + ' av ' + r.n + ' netter'}</small></span><b>${S.kr(r[w])}</b></li>`).join('')}</ul>
+      <div class="pop-f"><span>Utleie i ${OWNERS[w].gen} perioder</span><b>${S.kr(tot)}</b></div>
+      <button type="button" class="pop-link">Se hele oppgjøret</button>`;
+  };
+  function place() {
+    const r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    const left = Math.max(16, Math.min(r.left, vw - pop.offsetWidth - 16));
+    pop.style.left = left + scrollX + 'px';
+    pop.style.top = r.bottom + scrollY + 8 + 'px';
+  }
+  function open(el, hover) {
+    if (anchor === el && !pop.hidden) { if (!hover) { byHover = false; } return; }
+    anchor = el; byHover = hover;
+    pop.innerHTML = content(el.dataset.person);
+    pop.hidden = false; place();
+  }
+  function close() { pop.hidden = true; anchor = null; byHover = false; }
+
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-person]');
+    if (el && !el.closest('.pop')) {
+      if (anchor === el && !pop.hidden && !byHover) close(); else open(el, false);
+      return;
+    }
+    if (e.target.closest('.pop-x')) return close();
+    if (e.target.closest('.pop-link')) { close(); showTab('oppgjor'); document.querySelector('.seg').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (!e.target.closest('.pop')) close();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') close();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-person]')) { e.preventDefault(); open(e.target, false); }
+  });
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  document.addEventListener('mouseover', e => {
+    if (!fine.matches) return;
+    clearTimeout(timer);
+    const el = e.target.closest('[data-person]');
+    if (el && !el.closest('.pop')) { timer = setTimeout(() => open(el, true), 250); return; }
+    if (byHover && !e.target.closest('.pop')) timer = setTimeout(close, 300);
+  });
+  addEventListener('resize', () => { if (!pop.hidden) place(); });
+
+  document.querySelectorAll('.chip.o-P, .chip.o-RP').forEach(c => {
+    c.dataset.person = c.classList.contains('o-P') ? 'P' : 'RP';
+    c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', `Vis oppgjør for ${OWNERS[c.dataset.person].name}`);
+  });
+  const hero = document.getElementById('hero'), big = hero.querySelector('.big');
+  if (big && !hero.classList.contains('is-air')) {
+    big.dataset.person = hero.classList.contains('o-P') ? 'P' : 'RP';
+    big.tabIndex = 0; big.setAttribute('role', 'button');
+  }
 })();
 
 document.getElementById('rules').innerHTML =
