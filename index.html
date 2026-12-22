@@ -114,8 +114,8 @@
   .band.end.tight { right: calc(50% + 2px); }
   .band.last { right: 0; }
   .band.blk { background: var(--block-bg); }
-  .blabel { position: absolute; bottom: 5px; left: calc(50% + 7px); z-index: 2; height: 18px; line-height: 18px; font-size: .68rem; font-weight: 700;
-            color: var(--air-ink); white-space: nowrap; pointer-events: none; text-transform: none; letter-spacing: 0; opacity: 1;
+  .blabel { cursor: pointer; position: absolute; bottom: 5px; left: calc(50% + 7px); z-index: 2; height: 18px; line-height: 18px; font-size: .68rem; font-weight: 700;
+            color: var(--air-ink); white-space: nowrap; text-transform: none; letter-spacing: 0; opacity: 1;
             overflow: hidden; text-overflow: ellipsis; }
   .blabel.tight { left: calc(50% + 9px); }
   .blabel.cont { left: 6px; }
@@ -192,6 +192,24 @@
   .pop-f { display: flex; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
   .pop-f b { color: var(--text); white-space: nowrap; }
   .pop-link { margin-top: 10px; width: 100%; }
+
+  .strip .dn { font-size: .62rem; font-weight: 500; opacity: .75; margin-left: 2px; }
+  .band:not(.blk) { cursor: pointer; }
+  .band:not(.blk)::after { content: ''; position: absolute; inset: -8px 0; }
+  .nowline { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #16a34a; z-index: 4; border-radius: 1px; pointer-events: none; }
+  .nowline::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+  .pop-sub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+  .pop-h b.g { font-size: 1.05rem; }
+  .pay { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--muted) 10%, var(--surface)); font-size: .9rem; cursor: pointer; }
+  .pay input { width: 18px; height: 18px; accent-color: #16a34a; }
+  .pay.later { cursor: default; color: var(--muted); }
+  .settle .sub { font-size: .88rem; color: var(--muted); margin-top: 4px; }
+  .settle .sub b { font-size: .95rem; color: var(--text); }
+  .settle td.chk { text-align: center; }
+  .settle td.chk input { width: 18px; height: 18px; accent-color: #16a34a; }
+  .settle td.chk span { color: var(--muted); font-size: .78rem; }
+  .settle tr.paid td:not(.chk) { opacity: .55; }
+  .settle tbody tr { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -289,10 +307,12 @@ function ownerOn(t) {
 const q = params.get('dato');
 const now = new Date();
 const today = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? parse(q) : Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+const nowFrac = q ? 0.5 : (now.getHours() * 60 + now.getMinutes()) / 1440;
+const nowLine = t => t === today ? `<span class="nowline" style="left:${(nowFrac * 100).toFixed(1)}%" title="Nå"></span>` : '';
 
 /* Airbnb-opphold */
 const stays = MODE ? [
-  ...AIRBNB.map(b => ({ kind: 'r', label: `${b.gjest} + ${b.ekstra}`, inn: parse(b.inn), ut: parse(b.ut) })),
+  ...AIRBNB.map((b, i) => ({ kind: 'r', ai: i, label: `${b.gjest} + ${b.ekstra}`, inn: parse(b.inn), ut: parse(b.ut) })),
   ...BLOKKERT.map(b => ({ kind: 'b', who: b.who, label: b.who ? `Blokkert · ${OWNERS[b.who].short}` : 'Blokkert', inn: parse(b.inn), ut: parse(b.ut) })),
 ].sort((a, b) => a.inn - b.inn) : [];
 const nights = s => Math.round((s.ut - s.inn) / DAY);
@@ -407,7 +427,7 @@ if (MODE === 'liste') {
     const n = Math.round((h.to - h.from) / DAY) + 1, days = [];
     for (let i = 0; i < n; i++) {
       const t = h.from + i * DAY, o = ownerOn(t), d = deco(t, i === 0, i === n - 1);
-      days.push(`<div class="day o-${o.who}${d.cls}" title="${dayTitle(t, o)}"><small>${WD[wd(t)]}</small><b>${dnum(t)}</b>${d.html}</div>`);
+      days.push(`<div class="day o-${o.who}${d.cls}" title="${dayTitle(t, o)}"><small>${WD[wd(t)]}</small><b>${dnum(t)}</b>${d.html}${nowLine(t)}</div>`);
     }
     const blocks = h.blocks.slice().sort((a, b) => a.from - b.from).map(b =>
       `<li><span class="chip o-${b.who}">${OWNERS[b.who].name}</span><span class="when">${fmt(b.from)} – ${fmt(b.to)} · ${(b.to - b.from) / DAY + 1} dager</span></li>`).join('');
@@ -430,7 +450,7 @@ if (MODE === 'liste') {
     const hol = (os.find(o => o.holiday) || {}).holiday;
     const strip = days.map((t, i) => {
       const d = deco(t, i === 0, i === 6);
-      return `<div class="o-${os[i].who}${d.cls}" title="${dayTitle(t, os[i])}">${WD[wd(t)]}${d.html}</div>`;
+      return `<div class="o-${os[i].who}${d.cls}" title="${dayTitle(t, os[i])}">${WD[wd(t)]}<small class="dn">${dnum(t)}</small>${d.html}${nowLine(t)}</div>`;
     }).join('');
     const rl = ['striper', 'spor', 'farge'].includes(MODE) ? rentline(staysIn(mon, mon + 6 * DAY)) : '';
     rows.push(`<li class="week${mon === start ? ' now' : ''}">
@@ -481,37 +501,60 @@ fitLabels();
 addEventListener('resize', fitLabels);
 
 /* Oppgjør: beløpet fordeles per natt etter hvem som har hytta den natta. */
-(function () {
-  const kr = n => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
-  const rows = AIRBNB.map(b => {
+const kr = n => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kr';
+const round2 = n => Math.round(n * 100) / 100;
+const SETTLE = (() => {
+  const rows = AIRBNB.map((b, i) => {
     const inn = parse(b.inn), ut = parse(b.ut), c = { P: 0, RP: 0 };
     for (let t = inn; t < ut; t += DAY) c[ownerOn(t).who]++;
     const n = c.P + c.RP;
-    const P = b.belop == null ? null : Math.round(b.belop * c.P / n * 100) / 100;
-    const RP = b.belop == null ? null : Math.round((b.belop - P) * 100) / 100;
-    return { ...b, inn, ut, c, n, P, RP };
+    const P = b.belop == null ? null : round2(b.belop * c.P / n);
+    const RP = b.belop == null ? null : round2(b.belop - P);
+    return { ...b, i, inn, ut, c, n, P, RP, past: ut <= today };
   });
   const known = rows.filter(r => r.belop != null);
-  const sum = k => Math.round(known.reduce((a, r) => a + r[k], 0) * 100) / 100;
-  const tP = sum('P'), tRP = sum('RP'), tot = sum('belop');
-  window.SETTLE = { rows, tP, tRP, tot, kr };
-  const cell = v => v == null ? '–' : v ? kr(v) : '–';
+  const sum = k => round2(known.reduce((a, r) => a + r[k], 0));
+  return { rows, known, tP: sum('P'), tRP: sum('RP'), tot: sum('belop') };
+})();
+
+/* Betalt og overført: lagres i denne nettleseren, eller settes fast med betalt: true i AIRBNB-lista. */
+const PAID_KEY = 'hytte-betalt';
+const payId = r => `${r.gjest}|${AIRBNB[r.i].inn}`;
+let paidSet = new Set();
+try { paidSet = new Set(JSON.parse(localStorage.getItem(PAID_KEY) || '[]')); } catch (e) {}
+const isPaid = r => r.betalt === true || paidSet.has(payId(r));
+function setPaid(r, v) {
+  v ? paidSet.add(payId(r)) : paidSet.delete(payId(r));
+  try { localStorage.setItem(PAID_KEY, JSON.stringify([...paidSet])); } catch (e) {}
+  renderSettle();
+}
+const remainingP = () => round2(SETTLE.known.filter(r => !isPaid(r)).reduce((a, r) => a + r.P, 0));
+const payBox = (r, cls = 'pay') => r.past
+  ? `<label class="${cls}"><input type="checkbox" data-pay="${r.i}"${isPaid(r) ? ' checked' : ''}${r.betalt === true ? ' disabled' : ''}> Betalt og overført</label>`
+  : `<div class="${cls} later">Kommende – ikke utbetalt ennå</div>`;
+
+function renderSettle() {
+  const S = SETTLE, rem = remainingP();
+  const cell = v => v ? kr(v) : '–';
   document.getElementById('oppgjor').innerHTML = `
     <div class="settle">
-      <div class="sum">Ragnhild betaler Petter <b>${kr(tP)}</b></div>
+      <div class="sum">Ragnhild betaler Petter <b>${kr(S.tP)}</b>
+        <div class="sub">Gjenstår <b>${kr(rem)}</b> · overført ${kr(round2(S.tP - rem))}</div></div>
       <table>
-        <thead><tr><th>Gjest</th><th class="hide-s">Totalt</th><th>Petter</th><th>R &amp; P</th></tr></thead>
-        <tbody>${rows.map(r => `<tr class="${r.c.P && r.c.RP ? 'split' : ''}">
+        <thead><tr><th>Gjest</th><th class="hide-s">Totalt</th><th>Petter</th><th>R &amp; P</th><th>Betalt</th></tr></thead>
+        <tbody>${S.rows.map(r => `<tr data-booking="${r.i}" class="${r.c.P && r.c.RP ? 'split' : ''}${isPaid(r) ? ' paid' : ''}">
           <td>${r.gjest} + ${r.ekstra}<small>${fmtRange(r.inn, r.ut)} · ${r.n} netter${r.c.P && r.c.RP ? ` · delt ${r.c.RP}/${r.c.P}` : ''}</small></td>
           <td class="hide-s">${r.belop == null ? 'mangler' : kr(r.belop)}</td>
           <td>${r.belop == null ? (r.c.P ? r.c.P + ' n' : '–') : cell(r.P)}</td>
-          <td>${r.belop == null ? (r.c.RP ? r.c.RP + ' n' : '–') : cell(r.RP)}</td></tr>`).join('')}
+          <td>${r.belop == null ? (r.c.RP ? r.c.RP + ' n' : '–') : cell(r.RP)}</td>
+          <td class="chk">${r.past ? `<input type="checkbox" data-pay="${r.i}" aria-label="${r.gjest} betalt og overført"${isPaid(r) ? ' checked' : ''}${r.betalt === true ? ' disabled' : ''}>` : '<span>kommer</span>'}</td></tr>`).join('')}
         </tbody>
-        <tfoot><tr><td>Sum</td><td class="hide-s">${kr(tot)}</td><td>${kr(tP)}</td><td>${kr(tRP)}</td></tr></tfoot>
+        <tfoot><tr><td>Sum</td><td class="hide-s">${kr(S.tot)}</td><td>${kr(S.tP)}</td><td>${kr(S.tRP)}</td><td></td></tr></tfoot>
       </table>
-      <div class="note">Utbetalingen går til Ragnhild som vert. Hver natt går til den som har hytta den natta; «delt 2/2» betyr netter hos R &amp; P / Petter. Bookinger uten beløp er ikke med i summen.</div>
+      <div class="note">Utbetalingen går til Ragnhild som vert. Hver natt går til den som har hytta den natta; «delt 2/2» betyr netter hos R &amp; P / Petter. Trykk på en booking for detaljer. Avkrysningen lagres i denne nettleseren.</div>
     </div>`;
-})();
+}
+renderSettle();
 
 /* Faner */
 function showTab(id) {
@@ -527,24 +570,34 @@ let startTab = 'uker';
 try { startTab = localStorage.getItem('hytte-fane') || 'uker'; } catch (e) {}
 showTab(startTab);
 
-/* Trykk (eller hold musen over) en person for å se oppgjøret deres. */
+/* Bokser: trykk på en person eller en booking. */
 (function () {
-  const S = window.SETTLE;
+  const S = SETTLE;
   const pop = document.createElement('div');
   pop.className = 'pop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
   document.body.appendChild(pop);
-  let anchor = null, byHover = false, timer = null;
+  let anchor = null, kind = null, byHover = false, timer = null;
 
-  const content = w => {
-    const mine = S.rows.filter(r => r.belop != null && r[w] > 0);
-    const tot = w === 'P' ? S.tP : S.tRP;
+  const personHtml = w => {
+    const mine = S.known.filter(r => r[w] > 0);
+    const rem = remainingP();
     return `<div class="pop-h"><span class="chip o-${w}">${OWNERS[w].name}</span><button type="button" class="pop-x" aria-label="Lukk">×</button></div>
       <div class="pop-sum">${w === 'P'
-        ? `Får fra Ragnhild <b>${S.kr(S.tP)}</b>`
-        : `Betaler Petter <b>${S.kr(S.tP)}</b><br><span>Beholder ${S.kr(S.tRP)}</span>`}</div>
-      <ul>${mine.map(r => `<li><span>${r.gjest} + ${r.ekstra}<small>${fmtRange(r.inn, r.ut)} · ${r.c[w] === r.n ? r.n + ' netter' : r.c[w] + ' av ' + r.n + ' netter'}</small></span><b>${S.kr(r[w])}</b></li>`).join('')}</ul>
-      <div class="pop-f"><span>Utleie i ${OWNERS[w].gen} perioder</span><b>${S.kr(tot)}</b></div>
+        ? `Får fra Ragnhild <b>${kr(S.tP)}</b><br><span>Gjenstår ${kr(rem)}</span>`
+        : `Betaler Petter <b>${kr(S.tP)}</b><br><span>Gjenstår ${kr(rem)} · beholder ${kr(S.tRP)}</span>`}</div>
+      <ul>${mine.map(r => `<li data-booking="${r.i}"><span>${r.gjest} + ${r.ekstra}${isPaid(r) ? ' ✓' : ''}<small>${fmtRange(r.inn, r.ut)} · ${r.c[w] === r.n ? r.n + ' netter' : r.c[w] + ' av ' + r.n + ' netter'}</small></span><b>${kr(r[w])}</b></li>`).join('')}</ul>
+      <div class="pop-f"><span>Utleie i ${OWNERS[w].gen} perioder</span><b>${kr(w === 'P' ? S.tP : S.tRP)}</b></div>
       <button type="button" class="pop-link">Se hele oppgjøret</button>`;
+  };
+  const bookingHtml = i => {
+    const r = S.rows[i];
+    const line = w => `<li><span><span class="chip o-${w}">${OWNERS[w].short}</span><small>${r.c[w]} av ${r.n} netter</small></span><b>${r.belop == null ? '–' : r[w] ? kr(r[w]) : '–'}</b></li>`;
+    return `<div class="pop-h"><b class="g">${r.gjest} + ${r.ekstra}</b><button type="button" class="pop-x" aria-label="Lukk">×</button></div>
+      <div class="pop-sub">${fmt(r.inn)} – ${fmt(r.ut)} · ${r.n} netter</div>
+      <div class="pop-sum">Totalt <b>${r.belop == null ? 'mangler' : kr(r.belop)}</b></div>
+      <ul>${line('P')}${line('RP')}</ul>
+      ${r.c.P && r.c.RP && r.belop != null ? `<div class="pop-f"><span>Ragnhild betaler Petter for denne</span><b>${kr(r.P)}</b></div>` : ''}
+      ${payBox(r)}`;
   };
   function place() {
     const r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth;
@@ -552,34 +605,51 @@ showTab(startTab);
     pop.style.left = left + scrollX + 'px';
     pop.style.top = r.bottom + scrollY + 8 + 'px';
   }
-  function open(el, hover) {
-    if (anchor === el && !pop.hidden) { if (!hover) { byHover = false; } return; }
-    anchor = el; byHover = hover;
-    pop.innerHTML = content(el.dataset.person);
-    pop.hidden = false; place();
+  function render() { pop.innerHTML = kind[0] === 'p' ? personHtml(kind[1]) : bookingHtml(kind[1]); }
+  function open(el, k, hover) {
+    if (anchor === el && !pop.hidden) { if (!hover) byHover = false; return; }
+    anchor = el; kind = k; byHover = hover;
+    render(); pop.hidden = false; place();
   }
-  function close() { pop.hidden = true; anchor = null; byHover = false; }
+  function close() { pop.hidden = true; anchor = null; kind = null; byHover = false; }
+  window.refreshPop = () => { if (!pop.hidden) render(); };
 
   document.addEventListener('click', e => {
-    const el = e.target.closest('[data-person]');
-    if (el && !el.closest('.pop')) {
-      if (anchor === el && !pop.hidden && !byHover) close(); else open(el, false);
-      return;
-    }
+    if (e.target.closest('label.pay, input[data-pay]')) return;
     if (e.target.closest('.pop-x')) return close();
     if (e.target.closest('.pop-link')) { close(); showTab('oppgjor'); document.querySelector('.seg').scrollIntoView({ behavior: 'smooth' }); return; }
-    if (!e.target.closest('.pop')) close();
+    const inPop = e.target.closest('.pop');
+    const bk = e.target.closest('.band[data-s], .blabel[data-s], [data-booking]');
+    if (bk) {
+      const i = bk.dataset.booking != null ? +bk.dataset.booking : stays[bk.dataset.s].ai;
+      if (i != null && !(bk.dataset.s && stays[bk.dataset.s].kind !== 'r')) {
+        const target = inPop ? anchor : bk;
+        if (!inPop && anchor === bk && !pop.hidden && kind[0] === 'b') return close();
+        anchor = null; open(target, ['b', i], false); return;
+      }
+    }
+    const el = e.target.closest('[data-person]');
+    if (el && !inPop) {
+      if (anchor === el && !pop.hidden && !byHover) close(); else open(el, ['p', el.dataset.person], false);
+      return;
+    }
+    if (!inPop) close();
+  });
+  document.addEventListener('change', e => {
+    if (!e.target.matches('input[data-pay]')) return;
+    setPaid(S.rows[+e.target.dataset.pay], e.target.checked);
+    window.refreshPop();
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') close();
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-person]')) { e.preventDefault(); open(e.target, false); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-person]')) { e.preventDefault(); open(e.target, ['p', e.target.dataset.person], false); }
   });
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   document.addEventListener('mouseover', e => {
     if (!fine.matches) return;
     clearTimeout(timer);
     const el = e.target.closest('[data-person]');
-    if (el && !el.closest('.pop')) { timer = setTimeout(() => open(el, true), 250); return; }
+    if (el && !el.closest('.pop')) { timer = setTimeout(() => open(el, ['p', el.dataset.person], true), 250); return; }
     if (byHover && !e.target.closest('.pop')) timer = setTimeout(close, 300);
   });
   addEventListener('resize', () => { if (!pop.hidden) place(); });
