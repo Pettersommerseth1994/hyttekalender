@@ -184,6 +184,7 @@
   .pop-x { border: 0; padding: 2px 8px; font-size: 1.3rem; line-height: 1; color: var(--muted); }
   .pop-sum { margin: 10px 0; font-size: 1rem; }
   .pop-sum b { font-size: 1.15rem; }
+  .pop-h + ul { margin-top: 10px; }
   .pop-sum span { color: var(--muted); font-size: .88rem; }
   .pop ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
   .pop li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
@@ -528,18 +529,15 @@ function setPaid(r, v) {
   try { localStorage.setItem(PAID_KEY, JSON.stringify([...paidSet])); } catch (e) {}
   renderSettle();
 }
-const remainingP = () => round2(SETTLE.known.filter(r => !isPaid(r)).reduce((a, r) => a + r.P, 0));
 const payBox = (r, cls = 'pay') => r.past
   ? `<label class="${cls}"><input type="checkbox" data-pay="${r.i}"${isPaid(r) ? ' checked' : ''}${r.betalt === true ? ' disabled' : ''}> Betalt og overført</label>`
   : `<div class="${cls} later">Kommende – ikke utbetalt ennå</div>`;
 
 function renderSettle() {
-  const S = SETTLE, rem = remainingP();
+  const S = SETTLE;
   const cell = v => v ? kr(v) : '–';
   document.getElementById('oppgjor').innerHTML = `
     <div class="settle">
-      <div class="sum">Ragnhild betaler Petter <b>${kr(S.tP)}</b>
-        <div class="sub">Gjenstår <b>${kr(rem)}</b> · overført ${kr(round2(S.tP - rem))}</div></div>
       <table>
         <thead><tr><th>Gjest</th><th class="hide-s">Totalt</th><th>Petter</th><th>R &amp; P</th><th>Betalt</th></tr></thead>
         <tbody>${S.rows.map(r => `<tr data-booking="${r.i}" class="${r.c.P && r.c.RP ? 'split' : ''}${isPaid(r) ? ' paid' : ''}">
@@ -580,11 +578,7 @@ showTab(startTab);
 
   const personHtml = w => {
     const mine = S.known.filter(r => r[w] > 0);
-    const rem = remainingP();
     return `<div class="pop-h"><span class="chip o-${w}">${OWNERS[w].name}</span><button type="button" class="pop-x" aria-label="Lukk">×</button></div>
-      <div class="pop-sum">${w === 'P'
-        ? `Får fra Ragnhild <b>${kr(S.tP)}</b><br><span>Gjenstår ${kr(rem)}</span>`
-        : `Betaler Petter <b>${kr(S.tP)}</b><br><span>Gjenstår ${kr(rem)} · beholder ${kr(S.tRP)}</span>`}</div>
       <ul>${mine.map(r => `<li data-booking="${r.i}"><span>${r.gjest} + ${r.ekstra}${isPaid(r) ? ' ✓' : ''}<small>${fmtRange(r.inn, r.ut)} · ${r.c[w] === r.n ? r.n + ' netter' : r.c[w] + ' av ' + r.n + ' netter'}</small></span><b>${kr(r[w])}</b></li>`).join('')}</ul>
       <div class="pop-f"><span>Utleie i ${OWNERS[w].gen} perioder</span><b>${kr(w === 'P' ? S.tP : S.tRP)}</b></div>
       <button type="button" class="pop-link">Se hele oppgjøret</button>`;
@@ -596,7 +590,6 @@ showTab(startTab);
       <div class="pop-sub">${fmt(r.inn)} – ${fmt(r.ut)} · ${r.n} netter</div>
       <div class="pop-sum">Totalt <b>${r.belop == null ? 'mangler' : kr(r.belop)}</b></div>
       <ul>${line('P')}${line('RP')}</ul>
-      ${r.c.P && r.c.RP && r.belop != null ? `<div class="pop-f"><span>Ragnhild betaler Petter for denne</span><b>${kr(r.P)}</b></div>` : ''}
       ${payBox(r)}`;
   };
   function place() {
@@ -666,8 +659,7 @@ showTab(startTab);
 })();
 
 document.getElementById('rules').innerHTML =
-  `Vanlige uker: partallsuker ${OWNERS.P.name}, oddetallsuker ${OWNERS.RP.name} (mandag–søndag, helg inkludert). I feriene deles det, og rekkefølgen byttes fra år til år. Aldri sammen.` +
-  (MODE ? ' Airbnb-bookingene er lagt inn for hånd.' : '');
+  `Vanlige uker: partallsuker ${OWNERS.P.name}, oddetallsuker ${OWNERS.RP.name} (mandag–søndag, helg inkludert). I feriene deles det, og rekkefølgen byttes fra år til år.`;
 </script>
 </body>
 </html>
